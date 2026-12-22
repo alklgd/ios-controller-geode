@@ -18,6 +18,8 @@ jobs:
         id: build
         with:
           target: iOS
+          # Intel runners default to x86_64; iOS needs arm64
+          configure-args: -DCMAKE_OSX_ARCHITECTURES=arm64
 
       - uses: actions/upload-artifact@v7
         with:
