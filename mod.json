@@ -1,0 +1,152 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"ios": "2.2091"
+	},
+	"version": "1.0.0",
+	"id": "alklgd.ios-controller",
+	"name": "iOS Controller Support",
+	"developers": ["alklgd"],
+	"description": "Play with Bluetooth / MFi / Xbox / PlayStation controllers on iOS. Fully customizable button binds.",
+	"tags": ["gameplay", "offline"],
+	"settings": {
+		"enable-controller": {
+			"name": "Enable Controller",
+			"type": "bool",
+			"default": true,
+			"description": "Master switch for controller input."
+		},
+		"override-geode-input": {
+			"name": "Override Geode's Built-in Controller Input",
+			"type": "bool",
+			"default": true,
+			"description": "Geode 6 on iOS already forwards controller buttons as controller key codes (handled by GD keybinds). When enabled, this mod takes over controllers so your binds below are used and inputs are not doubled. Disable to let Geode's built-in handling run instead (this mod then does nothing)."
+		},
+		"show-connect-toast": {
+			"name": "Connection Notifications",
+			"type": "bool",
+			"default": true,
+			"description": "Show a notification when a controller connects or disconnects."
+		},
+
+		"binds-title": { "type": "title", "name": "Button Binds" },
+		"bind-p1-jump": {
+			"name": "P1 Jump (Primary)",
+			"type": "string",
+			"default": "A / Cross",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p1-jump-2": {
+			"name": "P1 Jump (Secondary)",
+			"type": "string",
+			"default": "R2 / RT",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p2-jump": {
+			"name": "P2 Jump (Primary)",
+			"type": "string",
+			"default": "B / Circle",
+			"description": "Only used in 2-player mode.",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p2-jump-2": {
+			"name": "P2 Jump (Secondary)",
+			"type": "string",
+			"default": "L2 / LT",
+			"description": "Only used in 2-player mode.",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p1-left": {
+			"name": "P1 Move Left",
+			"type": "string",
+			"default": "D-Pad Left",
+			"description": "Platformer mode only.",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p1-right": {
+			"name": "P1 Move Right",
+			"type": "string",
+			"default": "D-Pad Right",
+			"description": "Platformer mode only.",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p2-left": {
+			"name": "P2 Move Left",
+			"type": "string",
+			"default": "None",
+			"description": "Platformer + 2-player mode only.",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-p2-right": {
+			"name": "P2 Move Right",
+			"type": "string",
+			"default": "None",
+			"description": "Platformer + 2-player mode only.",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-place-checkpoint": {
+			"name": "Place Checkpoint (Practice)",
+			"type": "string",
+			"default": "L1 / LB",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-remove-checkpoint": {
+			"name": "Remove Checkpoint (Practice)",
+			"type": "string",
+			"default": "R1 / RB",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-pause": {
+			"name": "Pause / Resume",
+			"type": "string",
+			"default": "Menu / Start",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+		"bind-restart": {
+			"name": "Quick Restart",
+			"type": "string",
+			"default": "Options / Select",
+			"one-of": ["None", "A / Cross", "B / Circle", "X / Square", "Y / Triangle", "L1 / LB", "R1 / RB", "L2 / LT", "R2 / RT", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "L3 (Left Stick Click)", "R3 (Right Stick Click)", "Menu / Start", "Options / Select"]
+		},
+
+		"sticks-title": { "type": "title", "name": "Thumbsticks & Options" },
+		"left-stick-platformer": {
+			"name": "Left Stick Moves P1 (Platformer)",
+			"type": "bool",
+			"default": true,
+			"description": "Use the left thumbstick to move left/right in Platformer mode."
+		},
+		"right-stick-platformer": {
+			"name": "Right Stick Moves P2 (Platformer)",
+			"type": "bool",
+			"default": true,
+			"description": "Use the right thumbstick to move Player 2 left/right in 2-player Platformer mode."
+		},
+		"stick-deadzone": {
+			"name": "Stick Deadzone",
+			"type": "float",
+			"default": 0.35,
+			"min": 0.05,
+			"max": 0.95,
+			"control": { "slider": true, "slider-step": 0.05 }
+		},
+		"swap-p1-p2": {
+			"name": "Swap P1 / P2",
+			"type": "bool",
+			"default": false,
+			"description": "In 2-player mode, swap which player the P1 and P2 binds control."
+		},
+		"enable-practice-buttons": {
+			"name": "Practice Checkpoint Buttons",
+			"type": "bool",
+			"default": true,
+			"description": "Allow the checkpoint binds while in practice mode."
+		},
+		"enable-pause-button": {
+			"name": "Pause / Restart Buttons",
+			"type": "bool",
+			"default": true,
+			"description": "Allow the Pause/Resume and Quick Restart binds."
+		}
+	}
+}
