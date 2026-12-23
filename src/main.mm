@@ -5,6 +5,10 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/UILayer.hpp>
+#include <Geode/modify/PauseLayer.hpp>
+#include <Geode/modify/EndLevelLayer.hpp>
+#include <Geode/modify/RetryLevelLayer.hpp>
 #include <Geode/utils/cocos.hpp>
 
 #import <Foundation/Foundation.h>
@@ -192,60 +196,37 @@ static PadState pollControllers() {
 }
 
 // ---------------------------------------------------------------------------
-// Taking over from Geode's built-in iOS controller forwarding
+// Sharing controller input with Geode / other mods (e.g. Eclipse Mod Menu)
 // ---------------------------------------------------------------------------
-// Geode 6 (loader/src/platform/ios/input.mm) sets extendedGamepad.valueChangedHandler
-// when a controller connects and forwards buttons as CONTROLLER_* key codes.
-// A GCExtendedGamepad has a single handler, so replacing it with an empty block
-// stops Geode's forwarding and prevents doubled inputs.
+// Geode 6 (loader/src/platform/ios/input.mm) installs extendedGamepad.valueChangedHandler
+// when a controller connects and forwards every button as a CONTROLLER_* key code:
+// first to geode::KeyboardInputEvent listeners, then to CCKeyboardDispatcher.
+// Other mods rely on those events: Eclipse Mod Menu (1.10.x) listens to
+// KeyboardInputEvent and maps CONTROLLER_A .. CONTROLLER_Right to its gamepad keys,
+// both for recording keybinds and for triggering them.
+//
+// v1.0.0 replaced that handler with an empty block, which stopped Geode from
+// emitting CONTROLLER_* events at all, so Eclipse never saw controller presses.
+// Instead we now leave Geode's handler alone and only stop Geometry Dash's own
+// gameplay layers from acting on CONTROLLER_* keys while this mod's binds are
+// active (see the hooks at the bottom). The events still reach Geode's event
+// listeners and every other mod.
 
-using PadHandler = void (^)(GCExtendedGamepad*, GCControllerElement*);
-
-static NSMutableSet* g_takenOver = nil;          // controllers whose handler we replaced
-static NSMapTable* g_savedHandlers = nil;        // controller -> Geode's original handler (retained)
-
-static PadHandler noopHandler() {
-	static PadHandler noop = [^(GCExtendedGamepad* _Nonnull, GCControllerElement* _Nonnull) {} copy];
-	return noop;
+static bool isControllerKey(cocos2d::enumKeyCodes key) {
+	int k = static_cast<int>(key);
+	// CONTROLLER_A (0x3E9) .. CONTROLLER2_RTHUMBSTICK_RIGHT (0x414)
+	if (k >= static_cast<int>(cocos2d::enumKeyCodes::CONTROLLER_A) &&
+	    k <= static_cast<int>(cocos2d::enumKeyCodes::CONTROLLER2_RTHUMBSTICK_RIGHT)) return true;
+	// CONTROLLER_L3 / CONTROLLER_R3 (0x1201 .. 0x1204)
+	if (k >= static_cast<int>(cocos2d::enumKeyCodes::CONTROLLER_L3) &&
+	    k <= static_cast<int>(cocos2d::enumKeyCodes::CONTROLLER2_R3)) return true;
+	return false;
 }
 
-static bool isNoop(id h) {
-	return h && [h isEqual:noopHandler()];
-}
-
-static void takeOverController(GCController* c) {
-	if (!c) return;
-	GCExtendedGamepad* pad = c.extendedGamepad;
-	if (!pad) return;
-	if (!g_takenOver) g_takenOver = [NSMutableSet set];
-	if (!g_savedHandlers) g_savedHandlers = [NSMapTable strongToStrongObjectsMapTable];
-	id current = pad.valueChangedHandler;
-	if (isNoop(current)) return; // already ours
-	// Save whatever handler is currently installed (Geode's), unless it is nil
-	if (current) [g_savedHandlers setObject:current forKey:c];
-	pad.valueChangedHandler = noopHandler();
-	[g_takenOver addObject:c];
-}
-
-static void restoreController(GCController* c) {
-	if (!c || !g_takenOver || ![g_takenOver containsObject:c]) return;
-	GCExtendedGamepad* pad = c.extendedGamepad;
-	if (pad && isNoop(pad.valueChangedHandler)) {
-		id saved = g_savedHandlers ? [g_savedHandlers objectForKey:c] : nil;
-		pad.valueChangedHandler = saved; // may be nil if Geode had not installed one yet
-	}
-	if (g_savedHandlers) [g_savedHandlers removeObjectForKey:c];
-	[g_takenOver removeObject:c];
-}
-
-static void applyOverride() {
-	@autoreleasepool {
-		bool want = g_cfg.enabled && g_cfg.overrideGeode;
-		for (GCController* c in [GCController controllers]) {
-			if (want) takeOverController(c);
-			else restoreController(c);
-		}
-	}
+// True when this mod drives gameplay itself, so GD's own controller key handling
+// inside a level must be ignored to avoid doubled inputs.
+static bool suppressGDControllerKeys(cocos2d::enumKeyCodes key) {
+	return g_cfg.enabled && g_cfg.overrideGeode && isControllerKey(key);
 }
 
 // ---------------------------------------------------------------------------
@@ -339,9 +320,6 @@ static void tick() {
 
 	PadState pad = pollControllers();
 
-	// Keep controllers taken over every frame: Geode sets its own handler when a
-	// controller connects, possibly after our connect observer ran.
-	if (g_cfg.enabled && g_cfg.overrideGeode) applyOverride();
 	bool disconnected = g_state.lastControllerCount > 0 && pad.controllers < g_state.lastControllerCount;
 	g_state.lastControllerCount = pad.controllers;
 
@@ -463,7 +441,6 @@ static std::string controllerName(GCController* c) {
 static void onAnySettingChanged() {
 	loadConfig();
 	g_releaseRequested = true; // release anything held under the old binds
-	applyOverride();
 }
 
 $on_mod(Loaded) {
@@ -494,20 +471,15 @@ $on_mod(Loaded) {
 	);
 
 	dispatch_async(dispatch_get_main_queue(), ^{
-		applyOverride();
 		NSNotificationCenter* nc = [NSNotificationCenter defaultCenter];
 		[nc addObserverForName:GCControllerDidConnectNotification object:nil queue:[NSOperationQueue mainQueue]
 			usingBlock:^(NSNotification* note) {
 				GCController* c = (GCController*)note.object;
-				bool overrideNow = g_cfg.enabled && g_cfg.overrideGeode;
-				if (overrideNow) takeOverController(c);
 				showToast(controllerName(c) + " connected", NotificationIcon::Success);
 			}];
 		[nc addObserverForName:GCControllerDidDisconnectNotification object:nil queue:[NSOperationQueue mainQueue]
 			usingBlock:^(NSNotification* note) {
 				GCController* c = (GCController*)note.object;
-				if (g_takenOver && c) [g_takenOver removeObject:c];
-				if (g_savedHandlers && c) [g_savedHandlers removeObjectForKey:c];
 				showToast(controllerName(c) + " disconnected", NotificationIcon::Warning);
 			}];
 	});
@@ -521,5 +493,65 @@ class $modify(ControllerPlayLayer, PlayLayer) {
 			g_state.layer = nullptr;
 		}
 		PlayLayer::onExit();
+	}
+};
+
+// ---------------------------------------------------------------------------
+// Stop GD's own in-level handling of controller keys (prevents double inputs)
+// ---------------------------------------------------------------------------
+// CCKeyboardDispatcher delivers each key to the top keyboard delegate as
+// keyDown / keyUp (UILayer::keyDown / keyUp -> UILayer::handleKeypress ->
+// handleAction for the keybind actions). Swallowing CONTROLLER_* keys there only
+// affects GD's gameplay reaction; the key event has already been delivered to
+// Geode's KeyboardInputEvent listeners (Eclipse Mod Menu etc.) before dispatch.
+// Keyboard keys, and controller keys outside levels (menus), are untouched.
+
+class $modify(ControllerUILayer, UILayer) {
+	void keyDown(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		UILayer::keyDown(key, timestamp);
+	}
+
+	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		UILayer::keyUp(key, timestamp);
+	}
+};
+
+// Pause menu: GD resumes on its Pause keybind here
+class $modify(ControllerPauseLayer, PauseLayer) {
+	void keyDown(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		PauseLayer::keyDown(key, timestamp);
+	}
+
+	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		PauseLayer::keyUp(key, timestamp);
+	}
+};
+
+// End screens (level complete / retry)
+class $modify(ControllerEndLevelLayer, EndLevelLayer) {
+	void keyDown(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		EndLevelLayer::keyDown(key, timestamp);
+	}
+
+	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		EndLevelLayer::keyUp(key, timestamp);
+	}
+};
+
+class $modify(ControllerRetryLevelLayer, RetryLevelLayer) {
+	void keyDown(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		RetryLevelLayer::keyDown(key, timestamp);
+	}
+
+	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
+		if (suppressGDControllerKeys(key)) return;
+		RetryLevelLayer::keyUp(key, timestamp);
 	}
 };

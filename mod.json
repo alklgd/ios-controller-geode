@@ -3,7 +3,7 @@
 	"gd": {
 		"ios": "2.2091"
 	},
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"id": "alklgd.ios-controller",
 	"name": "iOS Controller Support",
 	"developers": ["alklgd"],
@@ -20,7 +20,7 @@
 			"name": "Override Geode's Built-in Controller Input",
 			"type": "bool",
 			"default": true,
-			"description": "Geode 6 on iOS already forwards controller buttons as controller key codes (handled by GD keybinds). When enabled, this mod takes over controllers so your binds below are used and inputs are not doubled. Disable to let Geode's built-in handling run instead (this mod then does nothing)."
+			"description": "Geode 6 on iOS already forwards controller buttons as controller key codes (handled by GD keybinds). When enabled, this mod's binds below are used and GD ignores controller keys during levels so inputs are not doubled. Other mods such as Eclipse Mod Menu still receive every controller press. Disable to let Geode's built-in handling run instead (this mod then does nothing)."
 		},
 		"show-connect-toast": {
 			"name": "Connection Notifications",

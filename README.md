@@ -35,7 +35,7 @@ None, A / Cross, B / Circle, X / Square, Y / Triangle, L1 / LB, R1 / RB, L2 / LT
 ## Other settings
 
 - **Enable Controller**: master switch.
-- **Override Geode's Built-in Controller Input** (default on): Geode 6 on iOS already forwards controller buttons as controller key codes. This mod takes over the controller's input handler (saving Geode's original and restoring it if you turn this off) so your binds are used and presses aren't doubled. Turn off to use Geode's built-in handling instead; the mod then does nothing.
+- **Override Geode's Built-in Controller Input** (default on): Geode 6 on iOS already forwards controller buttons as controller key codes. While enabled, this mod's binds are used and Geometry Dash ignores controller keys during levels (gameplay, pause menu, end screens) so presses aren't doubled. Geode's forwarding is left intact, so other mods such as Eclipse Mod Menu still receive every controller press, both when recording a keybind and when triggering one. Turn off to use Geode's built-in handling instead; the mod then does nothing.
 - **Left Stick Moves P1 (Platformer)**, **Right Stick Moves P2 (Platformer)**, **Stick Deadzone** (default 0.35).
 - **Swap P1 / P2**: in 2-player mode, swaps which player the P1/P2 binds and sticks control.
 - **Practice Checkpoint Buttons**, **Pause / Restart Buttons**.
@@ -55,4 +55,6 @@ None, A / Cross, B / Circle, X / Square, Y / Triangle, L1 / LB, R1 / RB, L2 / LT
 3. Download the **ios-controller** artifact, unzip it to get `alklgd.ios-controller.geode`.
 4. Transfer it to your iPhone and install it into Geode on iOS (see https://github.com/geode-sdk/ios-launcher).
 
-Not yet compiled or tested on a device.
+## Changelog
+
+- **v1.0.1**: Fixed controller presses not reaching Eclipse Mod Menu and other mods. v1.0.0 replaced the controller's input handler, which stopped Geode from emitting controller key events. Double inputs are now prevented by GD's in-level key handlers ignoring controller keys instead.
