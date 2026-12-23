@@ -58,3 +58,4 @@ None, A / Cross, B / Circle, X / Square, Y / Triangle, L1 / LB, R1 / RB, L2 / LT
 ## Changelog
 
 - **v1.0.1**: Fixed controller presses not reaching Eclipse Mod Menu and other mods. v1.0.0 replaced the controller's input handler, which stopped Geode from emitting controller key events. Double inputs are now prevented by GD's in-level key handlers ignoring controller keys instead.
+- **v1.0.2**: Fixed a crash on the level-complete screen on iOS (JIT-Less). v1.0.1 hooked `EndLevelLayer::keyUp`, `PauseLayer::keyUp`, `RetryLevelLayer::keyUp` and `UILayer::keyUp`, which are tiny 8-12 byte stubs on iOS; the hook overwrote the next function in memory (`EndLevelLayer::EndLevelLayer()` in the crashing case). All `keyUp` hooks are removed (those stubs ignore controller keys anyway). The remaining hooks are `UILayer::keyDown`, `PauseLayer::keyDown`, `EndLevelLayer::keyDown`, `RetryLevelLayer::keyDown` and `PlayLayer::onExit`, each at least 68 bytes before the next function.

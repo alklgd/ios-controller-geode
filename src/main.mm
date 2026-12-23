@@ -499,22 +499,29 @@ class $modify(ControllerPlayLayer, PlayLayer) {
 // ---------------------------------------------------------------------------
 // Stop GD's own in-level handling of controller keys (prevents double inputs)
 // ---------------------------------------------------------------------------
-// CCKeyboardDispatcher delivers each key to the top keyboard delegate as
-// keyDown / keyUp (UILayer::keyDown / keyUp -> UILayer::handleKeypress ->
-// handleAction for the keybind actions). Swallowing CONTROLLER_* keys there only
-// affects GD's gameplay reaction; the key event has already been delivered to
-// Geode's KeyboardInputEvent listeners (Eclipse Mod Menu etc.) before dispatch.
+// CCKeyboardDispatcher delivers each key press to the top keyboard delegate as
+// keyDown (UILayer::keyDown -> handleAction for the keybind actions). Swallowing
+// CONTROLLER_* key presses there only affects GD's gameplay reaction; the key
+// event has already been delivered to Geode's KeyboardInputEvent listeners
+// (Eclipse Mod Menu etc.) before dispatch.
 // Keyboard keys, and controller keys outside levels (menus), are untouched.
+//
+// v1.0.2: only keyDown is hooked. On iOS the keyUp implementations are tiny
+// stubs (bindings c6ebc08, GeometryDash.bro):
+//   UILayer::keyUp         ios 0x51898, 12 bytes before UILayer::handleAction
+//   PauseLayer::keyUp      ios 0x1c136c,  8 bytes before PauseLayer::keyBackClicked
+//   EndLevelLayer::keyUp   ios 0x3954e8,  8 bytes before EndLevelLayer::EndLevelLayer
+//   RetryLevelLayer::keyUp ios 0x248a1c,  8 bytes before RetryLevelLayer::keyBackClicked
+// An arm64 hook overwrites 4-16 bytes at the function start, so hooking these
+// stubs overwrites the next function. v1.0.1 hooked EndLevelLayer::keyUp, which
+// corrupted the EndLevelLayer constructor and crashed on the level-complete
+// screen (JIT-Less, iOS 27.3). Those keyUp implementations are empty / do not
+// drive gameplay, so they are left unhooked.
 
 class $modify(ControllerUILayer, UILayer) {
 	void keyDown(cocos2d::enumKeyCodes key, double timestamp) {
 		if (suppressGDControllerKeys(key)) return;
 		UILayer::keyDown(key, timestamp);
-	}
-
-	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
-		if (suppressGDControllerKeys(key)) return;
-		UILayer::keyUp(key, timestamp);
 	}
 };
 
@@ -524,11 +531,6 @@ class $modify(ControllerPauseLayer, PauseLayer) {
 		if (suppressGDControllerKeys(key)) return;
 		PauseLayer::keyDown(key, timestamp);
 	}
-
-	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
-		if (suppressGDControllerKeys(key)) return;
-		PauseLayer::keyUp(key, timestamp);
-	}
 };
 
 // End screens (level complete / retry)
@@ -537,21 +539,11 @@ class $modify(ControllerEndLevelLayer, EndLevelLayer) {
 		if (suppressGDControllerKeys(key)) return;
 		EndLevelLayer::keyDown(key, timestamp);
 	}
-
-	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
-		if (suppressGDControllerKeys(key)) return;
-		EndLevelLayer::keyUp(key, timestamp);
-	}
 };
 
 class $modify(ControllerRetryLevelLayer, RetryLevelLayer) {
 	void keyDown(cocos2d::enumKeyCodes key, double timestamp) {
 		if (suppressGDControllerKeys(key)) return;
 		RetryLevelLayer::keyDown(key, timestamp);
-	}
-
-	void keyUp(cocos2d::enumKeyCodes key, double timestamp) {
-		if (suppressGDControllerKeys(key)) return;
-		RetryLevelLayer::keyUp(key, timestamp);
 	}
 };

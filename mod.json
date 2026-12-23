@@ -3,7 +3,7 @@
 	"gd": {
 		"ios": "2.2091"
 	},
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"id": "alklgd.ios-controller",
 	"name": "iOS Controller Support",
 	"developers": ["alklgd"],
